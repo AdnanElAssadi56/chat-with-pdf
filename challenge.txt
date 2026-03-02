@@ -1,0 +1,26 @@
+Tyce Challenge – Chat with PDF
+
+Time: around 4 hours | Stack: React + FastAPI + PostgreSQL | AI allowed (ask for keys)
+Video walkthrough:
+https://www.loom.com/share/703a8c049052495fa5372f65b1a98e5e
+Base Requirement
+Build a web app where a user can upload a PDF and ask questions about it in a chat
+interface.
+Improvement 1: Large PDF Support (could be hard)
+OpenAI's input_file has context limits. Handle PDFs that are too large by size and number of
+pages.
+Improvement 2: Streaming (could be hard)
+Stream the AI response to the frontend instead of waiting for the full response.
+Improvement 3: Open-Ended
+Implement any additional improvements you think would make this a better product.
+Deliverables
+• GitHub repo with a PR of your changes
+• Loom video with a walkthrough of solution and your coding/prompts
+Useful References
+Feel free to use any other alternatives, these are just suggestions.
+React + FastAPI Starter:
+https://github.com/raythurman2386/fastapi-react-starter
+OpenAI File Inputs:
+https://developers.openai.com/api/docs/guides/file-inputs
+Pydantic AI:
+https://ai.pydantic.dev/
