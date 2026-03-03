@@ -23,8 +23,8 @@ class DocumentChunk(Base):
     text = Column(Text, nullable=False)
     page_number = Column(Integer, nullable=True)
     
-    # Text embedding (OpenAI text-embedding-3-small generates 1536 dim vectors)
-    embedding = Column(Vector(1536))
+    # Text embedding (OpenAI text-embedding-3-large generates 3072 dim vectors)
+    embedding = Column(Vector(3072))
 
     # Relationship back to document
     document = relationship("Document", back_populates="chunks")
