@@ -109,12 +109,12 @@ export function PdfUploader({ onUploadSuccess }: PdfUploaderProps) {
 
                     <div>
                         <h3 className="text-xl font-semibold mb-1">
-                            {isUploading ? 'Extracting text and embedding...' : 'Upload your PDF Document'}
+                            {isUploading ? 'Processing...' : 'Upload PDF'}
                         </h3>
-                        <p className="text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                             {isUploading
-                                ? 'This may take a moment for large files.'
-                                : 'Drag and drop your file here, or click to browse.'}
+                                ? 'Please wait'
+                                : 'Drag and drop or click to browse'}
                         </p>
                     </div>
                 </div>

@@ -1,92 +1,72 @@
-import { Suspense } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { CircleCheck, Sparkles } from 'lucide-react'
+import { useState, Suspense } from 'react'
+import { CircleCheck } from 'lucide-react'
 import { ErrorBoundary } from '../features/health/ErrorBoundary'
 import { HealthStatus } from '../features/health/HealthStatus'
 import { LoadingStatus } from '../features/health/LoadingStatus'
 import { Button } from '../components/ui/Button'
-
-type FeatureItem = {
-  id: string
-  text: string
-}
-
-const features: FeatureItem[] = [
-  { id: '1', text: 'FastAPI Backend with Health Check' },
-  { id: '2', text: 'React 19 with Modern Patterns' },
-  { id: '3', text: 'Native Fetch API Integration' },
-  { id: '4', text: 'Modern Data Fetching' },
-  { id: '5', text: 'Tailwind CSS with Dark Mode' },
-  { id: '6', text: 'Responsive Design' },
-  { id: '7', text: 'Error Boundaries' },
-  { id: '8', text: 'Docker Support' },
-]
+import { PdfUploader } from '../components/PdfUploader'
+import { ChatInterface } from '../components/ChatInterface'
 
 export default function Home() {
-  const navigate = useNavigate()
+
+  const [activeDocumentId, setActiveDocumentId] = useState<number | null>(null)
+  const [activeFilename, setActiveFilename] = useState<string>('')
+
+  const handleUploadSuccess = (documentId: number, filename: string) => {
+    setActiveDocumentId(documentId)
+    setActiveFilename(filename)
+  }
 
   return (
-    <div className="space-y-12 py-8">
+    <div className="space-y-6 py-8">
       <div className="text-center">
         <h1 className="text-4xl font-bold mb-4 text-foreground">
-          Welcome to FastAPI React Starter
+          Chat with PDF
         </h1>
-        <p className="text-lg text-muted-foreground">
-          A modern full-stack starter template with React 19 and FastAPI
+        <p className="text-lg text-muted-foreground w-full max-w-2xl mx-auto">
+          Upload your document to start asking questions.
         </p>
       </div>
 
-      <div className="grid gap-6">
-        <div
-          className="p-6 rounded-lg border border-border
-          bg-card text-card-foreground shadow-sm hover:shadow-md transition-all"
-        >
-          <div className="flex items-start space-x-4">
-            <div className="flex-shrink-0 p-2 rounded-lg bg-accent text-accent-foreground">
-              <CircleCheck />
-            </div>
-            <div className="flex-1">
-              <h2 className="text-xl font-semibold mb-4 text-card-foreground">Backend Status</h2>
-              <ErrorBoundary>
-                <Suspense fallback={<LoadingStatus />}>
-                  <HealthStatus />
-                </Suspense>
-              </ErrorBoundary>
+      <div className="w-full">
+        {!activeDocumentId ? (
+          <PdfUploader onUploadSuccess={handleUploadSuccess} />
+        ) : (
+          <div className="flex flex-col items-center justify-center">
+            <Button
+              variant="outline"
+              onClick={() => setActiveDocumentId(null)}
+              className="mb-4"
+            >
+              Upload a Different PDF
+            </Button>
+            <ChatInterface documentId={activeDocumentId} filename={activeFilename} />
+          </div>
+        )}
+      </div>
+
+      {!activeDocumentId && (
+        <div className="mt-16 grid gap-6 max-w-4xl mx-auto opacity-70">
+          <div
+            className="p-6 rounded-lg border border-border
+              bg-card text-card-foreground shadow-sm"
+          >
+            <div className="flex items-start space-x-4">
+              <div className="flex-shrink-0 p-2 rounded-lg bg-accent text-accent-foreground">
+                <CircleCheck />
+              </div>
+              <div className="flex-1">
+                <h2 className="text-xl font-semibold mb-4 text-card-foreground">System Status</h2>
+                <ErrorBoundary>
+                  <Suspense fallback={<LoadingStatus />}>
+                    <HealthStatus />
+                  </Suspense>
+                </ErrorBoundary>
+              </div>
             </div>
           </div>
         </div>
-
-        <div
-          className="p-6 rounded-lg border border-border
-          bg-card text-card-foreground shadow-sm hover:shadow-md transition-all"
-        >
-          <div className="flex items-start space-x-4">
-            <div className="flex-shrink-0 p-2 rounded-lg bg-accent text-accent-foreground">
-              <Sparkles />
-            </div>
-            <div className="flex-1">
-              <h2 className="text-xl font-semibold mb-4 text-card-foreground">Features</h2>
-              <ul className="space-y-3 text-muted-foreground">
-                {features.map(({ id, text }) => (
-                  <li key={id} className="flex items-center">
-                    <span className="text-primary mr-2">✓</span>
-                    {text}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex justify-center space-x-4">
-        <Button onClick={() => navigate('/about')} variant="default">
-          Learn More
-        </Button>
-        <Button onClick={() => navigate('/dashboard')} variant="secondary">
-          View Dashboard
-        </Button>
-      </div>
+      )}
     </div>
   )
 }
