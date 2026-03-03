@@ -1,7 +1,7 @@
 services:
   postgres:
     container_name: starter-db
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17
     ports:
       - "5432:5432"
     volumes:
@@ -32,6 +32,7 @@ services:
       - DB_PORT=5432
       - CORS_ORIGINS=["http://localhost:5173"]
       - ENVIRONMENT=development
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
     depends_on:
       postgres:
         condition: service_healthy
@@ -39,9 +40,9 @@ services:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
       interval: 10s
       timeout: 5s
-      retries: 5
-      start_period: 10s
-    command: bash -c "python manage.py run"
+      retries: 10
+      start_period: 30s
+    command: bash -c "python manage.py migrate && python manage.py run"
 
   frontend:
     container_name: starter-frontend

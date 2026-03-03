@@ -1,52 +1,84 @@
-import { Suspense } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { CircleCheck, Sparkles } from 'lucide-react'
+import { useState, useCallback, Suspense } from 'react'
+import { CircleCheck, MessageSquare } from 'lucide-react'
 import { ErrorBoundary } from '../features/health/ErrorBoundary'
 import { HealthStatus } from '../features/health/HealthStatus'
 import { LoadingStatus } from '../features/health/LoadingStatus'
-import { Button } from '../components/ui/Button'
-
-type FeatureItem = {
-  id: string
-  text: string
-}
-
-const features: FeatureItem[] = [
-  { id: '1', text: 'FastAPI Backend with Health Check' },
-  { id: '2', text: 'React 19 with Modern Patterns' },
-  { id: '3', text: 'Native Fetch API Integration' },
-  { id: '4', text: 'Modern Data Fetching' },
-  { id: '5', text: 'Tailwind CSS with Dark Mode' },
-  { id: '6', text: 'Responsive Design' },
-  { id: '7', text: 'Error Boundaries' },
-  { id: '8', text: 'Docker Support' },
-]
+import { PdfUploader } from '../components/PdfUploader'
+import { DocumentList } from '../components/DocumentList'
+import { ChatInterface } from '../components/ChatInterface'
 
 export default function Home() {
-  const navigate = useNavigate()
+  // Increment to signal DocumentList to re-fetch
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [selectedDocIds, setSelectedDocIds] = useState<number[]>([])
+  const [selectedFilenames, setSelectedFilenames] = useState<string[]>([])
+
+  const handleUploadSuccess = (_results: { documentId: number; filename: string }[]) => {
+    setRefreshKey(k => k + 1)
+  }
+
+  const handleSelectionChange = useCallback((ids: number[], filenames: string[]) => {
+    setSelectedDocIds(ids)
+    setSelectedFilenames(filenames)
+  }, [])
+
+  const hasDocs = selectedDocIds.length > 0
 
   return (
-    <div className="space-y-12 py-8">
+    <div className="space-y-6 py-8">
       <div className="text-center">
         <h1 className="text-4xl font-bold mb-4 text-foreground">
-          Welcome to FastAPI React Starter
+          Chat with PDFs
         </h1>
-        <p className="text-lg text-muted-foreground">
-          A modern full-stack starter template with React 19 and FastAPI
+        <p className="text-lg text-muted-foreground w-full max-w-2xl mx-auto">
+          Upload one or more documents, select them, and ask questions across all of them.
         </p>
       </div>
 
-      <div className="grid gap-6">
-        <div
-          className="p-6 rounded-lg border border-border
-          bg-card text-card-foreground shadow-sm hover:shadow-md transition-all"
-        >
-          <div className="flex items-start space-x-4">
+      {/* Upload area */}
+      <PdfUploader onUploadSuccess={handleUploadSuccess} />
+
+      {/* Document library */}
+      <DocumentList
+        refreshTrigger={refreshKey}
+        onSelectionChange={handleSelectionChange}
+      />
+
+      {/* Chat panel — only visible when at least one doc is selected */}
+      {hasDocs ? (
+        <div className="mt-4">
+          <ChatInterface
+            documentIds={selectedDocIds}
+            filenames={selectedFilenames}
+          />
+        </div>
+      ) : (
+        <div className="mt-8 grid gap-6 max-w-4xl mx-auto opacity-70">
+          {/* Hint card */}
+          <div className="p-5 rounded-lg border border-border bg-card text-card-foreground shadow-sm flex items-start gap-4">
             <div className="flex-shrink-0 p-2 rounded-lg bg-accent text-accent-foreground">
-              <CircleCheck />
+              <MessageSquare className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold mb-1 text-card-foreground">
+                Select documents to start chatting
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Upload PDFs above, then check one or more to activate the chat panel.
+                The AI will search across all selected documents simultaneously.
+              </p>
+            </div>
+          </div>
+
+          {/* System status */}
+          <div className="p-5 rounded-lg border border-border bg-card text-card-foreground shadow-sm flex items-start gap-4">
+            <div className="flex-shrink-0 p-2 rounded-lg bg-accent text-accent-foreground">
+              <CircleCheck className="w-5 h-5" />
             </div>
             <div className="flex-1">
-              <h2 className="text-xl font-semibold mb-4 text-card-foreground">Backend Status</h2>
+              <h2 className="text-lg font-semibold mb-3 text-card-foreground">
+                System Status
+              </h2>
               <ErrorBoundary>
                 <Suspense fallback={<LoadingStatus />}>
                   <HealthStatus />
@@ -55,38 +87,7 @@ export default function Home() {
             </div>
           </div>
         </div>
-
-        <div
-          className="p-6 rounded-lg border border-border
-          bg-card text-card-foreground shadow-sm hover:shadow-md transition-all"
-        >
-          <div className="flex items-start space-x-4">
-            <div className="flex-shrink-0 p-2 rounded-lg bg-accent text-accent-foreground">
-              <Sparkles />
-            </div>
-            <div className="flex-1">
-              <h2 className="text-xl font-semibold mb-4 text-card-foreground">Features</h2>
-              <ul className="space-y-3 text-muted-foreground">
-                {features.map(({ id, text }) => (
-                  <li key={id} className="flex items-center">
-                    <span className="text-primary mr-2">✓</span>
-                    {text}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex justify-center space-x-4">
-        <Button onClick={() => navigate('/about')} variant="default">
-          Learn More
-        </Button>
-        <Button onClick={() => navigate('/dashboard')} variant="secondary">
-          View Dashboard
-        </Button>
-      </div>
+      )}
     </div>
   )
 }

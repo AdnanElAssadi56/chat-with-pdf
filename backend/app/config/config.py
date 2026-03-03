@@ -2,10 +2,10 @@ import os
 from pathlib import Path
 from functools import lru_cache
 from typing import Optional, List
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=False)  # Real env vars (e.g. Docker-injected) take priority over .env file
 
 
 class Settings(BaseSettings):
@@ -34,10 +34,17 @@ class Settings(BaseSettings):
     SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "secret-key-for-development")
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    
+    # AI Settings
+    OPENAI_API_KEY: str = ""
+    ANTHROPIC_API_KEY: str = ""
 
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        extra="allow",
+    )
 
 
 @lru_cache()

@@ -1,37 +1,36 @@
-# FastAPI React Starter Template
+# Chat with PDF — Tyce Challenge Submission
 
-A modern, full-featured starter template featuring FastAPI backend and React 19 frontend with TypeScript, Tailwind CSS, and shadcn/ui components.
+Built on top of the [raythurman2386/fastapi-react-starter](https://github.com/raythurman2386/fastapi-react-starter) template (which provided auth, routing, and project skeleton). Everything described below — the RAG pipeline, streaming chat, vector search, and all new UI components — was added as part of the [Tyce "Chat with PDF" challenge](./challenge.txt).
 
-![image](frontend/public/starter.svg)
+![app preview](frontend/public/starter.svg)
 
-## Features
+---
 
-- **Backend (FastAPI)**
+## What the App Does
 
-  - Fast and modern Python web framework
-  - PostgreSQL/SQLite database with async SQLAlchemy ORM
-  - JWT-based authentication system
-  - Role-based access control
-  - Async database operations
-  - Proper connection pooling and cleanup
-  - Environment configuration with pydantic
-  - Structured logging
-  - Health check endpoint
-  - Graceful shutdown handling
-  - Modular project structure
+Upload one or more PDF documents, then have a real-time conversation about them. The app uses a full RAG (Retrieval-Augmented Generation) pipeline: documents are chunked and embedded into a vector database, and every question triggers a semantic search that pulls the most relevant passages before generating an answer. Responses stream token-by-token to the UI and arrive with source citations linked back to the exact page they came from.
 
-- **Frontend (React 19)**
-  - Latest React features including `use` hook
-  - TypeScript for type safety and better developer experience
-  - React Router 7 for client-side routing
-  - shadcn/ui components for beautiful, accessible UI
-  - Component-based architecture
-  - Custom hooks for data fetching
-  - Modern error handling with Error Boundaries
-  - Suspense for loading states
-  - Tailwind CSS for styling
-  - Environment configuration
-  - Vite for fast development
+---
+
+## Tech Stack
+
+| Layer | Technology | Why |
+|---|---|---|
+| Backend framework | **FastAPI** | Async, fast, great SSE/streaming support |
+| AI agent | **Pydantic AI** | Tool-calling agent with typed deps + streaming |
+| Embeddings & chat | **OpenAI** (`text-embedding-3-large`, `gpt-4o-mini`) | High-quality 3072-dim vectors, fast mini model for suggestions |
+| Vector database | **PostgreSQL + pgvector** | Cosine-distance search native in Postgres; no separate infra |
+| ORM | **SQLAlchemy (async)** + asyncpg | Fully async DB operations |
+| Migrations | **Alembic** | Schema versioning via `manage.py` CLI |
+| PDF extraction | **PyMuPDF (fitz)** | Local extraction with page-level mapping; no OpenAI file-upload limits |
+| Text splitting | **LangChain `RecursiveCharacterTextSplitter`** | Overlapping chunks preserve context across boundaries |
+| Frontend framework | **React 19 + TypeScript** | Latest React, full type safety |
+| UI components | **shadcn/ui + Tailwind CSS** | Accessible, composable components |
+| Bundler | **Vite** | Fast HMR dev server |
+| Routing | **React Router 7** | Client-side routing |
+| Markdown rendering | **react-markdown** | Renders AI responses with proper formatting |
+
+---
 
 ## Project Structure
 
@@ -39,218 +38,260 @@ A modern, full-featured starter template featuring FastAPI backend and React 19 
 fastapi-react-starter/
 ├── backend/
 │   ├── app/
-│   │   ├── __init__.py
-│   │   ├── main.py              # FastAPI application entry
-│   │   ├── config/              # Configuration management
-│   │   │   ├── __init__.py
-│   │   │   └── config.py        # Environment settings
-│   │   ├── db/                  # Database
-│   │   │   ├── __init__.py
-│   │   │   ├── database.py      # Database connection
-│   │   │   └── models.py        # SQLAlchemy models
-│   │   ├── routes/              # API routes
-│   │   │   ├── __init__.py
-│   │   │   ├── auth.py         # Authentication endpoints
-│   │   │   └── health.py       # Health check endpoint
-│   │   ├── schemas/            # Pydantic models
-│   │   │   ├── __init__.py
-│   │   │   └── auth.py        # Authentication schemas
-│   │   ├── services/          # Business logic
-│   │   │   ├── __init__.py
-│   │   │   └── auth.py       # Authentication services
-│   │   └── utils/            # Utilities
-│   │       ├── __init__.py
-│   │       └── logger.py     # Logging configuration
-│   ├── .env                  # Environment variables
-│   └── requirements.txt      # Python dependencies
+│   │   ├── main.py                    # FastAPI app, CORS, router registration
+│   │   ├── config/config.py           # Pydantic settings loaded from .env
+│   │   ├── db/
+│   │   │   ├── database.py            # Async engine + session factory
+│   │   │   ├── models.py              # User model (from starter template)
+│   │   │   └── document_models.py     # Document + DocumentChunk (pgvector) ← new
+│   │   ├── routes/
+│   │   │   ├── auth.py                # /api/auth/* (register, login, me)
+│   │   │   ├── health.py              # /api/health
+│   │   │   ├── documents.py           # /api/documents/* (upload, list, delete, suggestions) ← new
+│   │   │   └── chat.py                # /api/chat/stream (SSE) ← new
+│   │   ├── services/
+│   │   │   ├── auth.py                # JWT auth logic (from starter template)
+│   │   │   ├── document_pipeline.py   # PDF → chunks → embeddings → DB ← new
+│   │   │   └── chat_agent.py          # Pydantic AI agent + search tool ← new
+│   │   └── utils/logger.py
+│   ├── alembic/                       # Migration scripts
+│   │   └── versions/
+│   │       └── *_add_document_models_with_pgvector.py ← new
+│   ├── manage.py                      # CLI: run / migrate / makemigrations / …
+│   └── requirements.txt
 ├── frontend/
-│   ├── src/
-│   │   ├── components/       # Reusable UI components
-│   │   │   └── ui/          # shadcn/ui components
-│   │   │       ├── button.tsx
-│   │   │       ├── card.tsx
-│   │   │       └── status-dot.tsx
-│   │   ├── features/         # Feature modules
-│   │   │   ├── auth/        # Authentication feature
-│   │   │   │   ├── LoginForm.tsx
-│   │   │   │   └── RegisterForm.tsx
-│   │   │   └── health/      # Health check feature
-│   │   │       └── HealthStatus.tsx
-│   │   ├── hooks/           # Custom React hooks
-│   │   │   ├── useAuth.ts
-│   │   │   └── useHealthStatus.ts
-│   │   ├── layouts/         # Page layouts
-│   │   │   └── MainLayout.tsx
-│   │   ├── lib/             # Utility functions and configurations
-│   │   │   └── utils.ts
-│   │   ├── routes/          # Route components and configurations
-│   │   │   └── root.tsx
-│   │   ├── types/           # TypeScript type definitions
-│   │   │   └── index.d.ts
-│   │   └── App.tsx          # Main React component
-│   ├── .env                 # Frontend environment variables
-│   └── package.json         # Node.js dependencies
-└── README.md               # Project documentation
+│   └── src/
+│       ├── components/
+│       │   ├── ChatInterface.tsx       # Streaming chat, citations, suggestions ← new
+│       │   ├── DocumentList.tsx        # Document library + delete ← new
+│       │   ├── PdfUploader.tsx         # Drag-and-drop upload ← new
+│       │   └── ui/                    # shadcn/ui primitives
+│       ├── pages/
+│       │   ├── Home.tsx               # Landing page with DocumentList + ChatInterface
+│       │   ├── Dashboard.tsx          # Template dashboard
+│       │   ├── Login.tsx / Register.tsx
+│       └── context/ hooks/ types/
+├── docker-compose.yml                 # Postgres (pgvector image) + backend + frontend
+└── setup.ps1 / setup.sh
 ```
 
-## Quick Start
+---
 
-### Using Docker (Recommended)
+## How It Works
 
-1. Clone the repository:
+### 1. Document Ingestion Pipeline (`document_pipeline.py`)
 
-   ```bash
-   git clone https://github.com/raythurman2386/fastapi-react-starter.git
-   cd fastapi-react-starter
-   ```
+When a PDF is uploaded:
 
-2. Create environment files:
+1. **Extract** — PyMuPDF (`fitz`) reads the file in-memory, extracts text page-by-page, and builds a `page_map` so every chunk can be traced back to its source page.
+2. **Chunk** — `RecursiveCharacterTextSplitter` splits the full text into 1 000-character chunks with 200-character overlap. Overlap ensures context is never silently cut at a chunk boundary.
+3. **Embed** — OpenAI `text-embedding-3-large` generates 3 072-dimensional vectors. Requests are batched at 100 chunks each to stay within OpenAI's array size limits regardless of how large the PDF is.
+4. **Store** — A `Document` row is created, then all `DocumentChunk` rows (text + embedding + page number) are bulk-inserted into Postgres via the pgvector extension.
 
-   Create `.env` file in the root directory:
+Because extraction and splitting happen locally, **there is no OpenAI file-upload context limit.** A 500-page PDF is handled the same as a 10-page one.
 
-   ```env
-   # Database Configuration
-   DB_USER=postgres
-   DB_PASSWORD=postgres
-   DB_NAME=fastapi_db
-   ```
+### 2. RAG Chat Agent (`chat_agent.py`)
 
-3. Start the application with Docker:
+The chat agent is built with **Pydantic AI** and given a single tool: `search_documents`.
 
-   ```bash
-   docker compose up --build
-   ```
+**`search_documents` tool — how the search works:**
 
-   This will:
+- The user's query is embedded with `text-embedding-3-large`
+- A pgvector cosine-distance query runs against all selected documents
+- A **relevance threshold of 0.65** acts as a gate: chunks further than 0.65 cosine distance are excluded entirely. This means if a document is irrelevant to the question, none of its chunks pollute the context
+- A **per-document cap of 5 chunks** ensures no single document monopolises the context window when multiple documents are selected
+- Up to 15 chunks total are returned, formatted with filename and page number so the model can cite them accurately
 
-   - Start PostgreSQL database
-   - Apply migrations to a fresh database (e.g., after Docker volume removal)
-   - Start the FastAPI backend at http://localhost:8000
-   - Start the React frontend at http://localhost:5173
+**Agent system prompt rules:**
+- Always call `search_documents` before answering — never answer from memory
+- For cross-document questions ("compare", "across all"), call the tool multiple times with targeted sub-queries
+- Cite filename and page for every claim
+- If nothing is found: say so honestly
 
-   The Swagger docs will be available at http://localhost:8000/docs
+### 3. Streaming Chat Endpoint (`chat.py`)
 
-### Automated Setup Scripts
+`POST /api/chat/stream` returns a `StreamingResponse` with `Content-Type: text/event-stream`.
 
-For your convenience, this project includes automated setup scripts for both Windows and Linux/Mac:
+The SSE protocol uses two event types:
 
-#### Windows Setup
+```
+data: {"content": "...accumulated text so far..."}   ← repeated as tokens arrive
+data: {"citations": [{filename, page, snippet}, ...]} ← emitted once after answer is complete
+data: [DONE]
+```
 
-1. Open PowerShell as Administrator
-2. Navigate to the project directory
-3. Run the setup script:
-   ```powershell
-   .\setup.ps1
-   ```
+The `cited_sources` list is populated by the `search_documents` tool during the agent run and emitted as a final event after streaming completes, so the frontend always receives citations as a single atomic update.
 
-This script will:
+### 4. Suggested Questions (`documents.py → /suggestions`)
 
-- Check for required dependencies (Docker, Docker Compose V2)
-- Install the correct version of docker recommended for the system.
-- Set up environment variables
+When the user selects documents but hasn't asked anything yet:
 
-#### Linux/Mac Setup
+- The first 2 chunks of each selected document (intro text, earliest in the file) are sampled
+- GPT-4o-mini receives up to ~600 chars per chunk and generates exactly 3 starter questions as a JSON array
+- The frontend displays these as clickable pills; clicking one submits it directly as a message
 
-1. Open a terminal
-2. Navigate to the project directory
-3. Make the script executable and run it:
-   ```bash
-   chmod +x setup.sh
-   ./setup.sh
-   ```
+---
 
-This script performs the same setup steps as the Windows version but is adapted for Unix-based systems.
+## Frontend Components
 
-### Manual Setup (Alternative)
+### `ChatInterface.tsx`
 
-1. Backend Setup:
+The core UI component, rendered when at least one document is selected.
 
-   a. Install PostgreSQL and create a database:
+- **SSE reader** — uses the Fetch API with a `ReadableStream` reader to process events line-by-line. While streaming, the assistant message is updated in-place (accumulated text, not appended chunks)
+- **Stop button** — an `AbortController` ref lets the user cancel mid-stream
+- **Suggested questions** — fetched from `/api/documents/suggestions` when `documentIds` changes; displayed as pill buttons in the empty state; dismissed after the first message is sent
+- **Citations panel (`CitationsPanel`)** — collapsible by file, then by page within each file. Each page entry shows a badge and a toggle to expand the raw excerpt (~220 chars)
+- **Markdown rendering** — `react-markdown` renders the assistant response; user messages are shown as plain text
 
-   ```bash
-   # macOS with Homebrew
-   brew install postgresql
-   brew services start postgresql
+### `DocumentList.tsx`
 
-   # Create database
-   createdb fastapi_db
-   ```
+- Lists all uploaded documents from `GET /api/documents`
+- Multi-select with checkboxes; selected document IDs + filenames are lifted up to the parent page to pass into `ChatInterface`
+- Delete button calls `DELETE /api/documents/{id}` and removes the document plus all its vector chunks (cascade at DB level)
+- Shows upload timestamp for each document
 
-   b. Create a `.env` file in the backend directory:
+### `PdfUploader.tsx`
 
-   ```env
-   # Database Configuration
-   DB_NAME=fastapi_db
-   DB_USER=postgres  # your database user
-   DB_PASSWORD=postgres  # your database password
-   DB_HOST=localhost
-   DB_PORT=5432
-   CORS_ORIGINS=["http://localhost:5173"]
-   ENVIRONMENT=development
-   ```
+- Drag-and-drop zone + click-to-browse
+- Validates `.pdf` extension client-side before sending
+- Posts to `POST /api/documents/upload` with `multipart/form-data`
+- Shows upload progress state; triggers a document list refresh on success
 
-   c. Install Python dependencies and run migrations:
+---
 
-   ```bash
-   cd backend
-   pip install -r requirements.txt
-   python manage.py migrate
-   uvicorn app.main:app --reload
-   ```
+## API Reference
 
-2. Frontend Setup:
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/api/auth/register` | Create account |
+| `POST` | `/api/auth/login` | Get JWT token |
+| `GET` | `/api/auth/me` | Current user info |
+| `GET` | `/api/documents` | List all documents (id, filename, uploaded_at) |
+| `POST` | `/api/documents/upload` | Upload + process a PDF |
+| `DELETE` | `/api/documents/{id}` | Delete document and all its chunks |
+| `POST` | `/api/documents/suggestions` | Generate 3 starter questions for selected docs |
+| `POST` | `/api/chat/stream` | Stream RAG answer (SSE) |
+| `GET` | `/api/health` | Health check |
 
-### Database Management
+Full interactive docs: http://localhost:8000/docs
 
-The project includes several database management commands:
+---
+
+## Setup
+
+### Prerequisites
+
+- Docker + Docker Compose (pgvector requires the `pgvector/pgvector:pg17` image, already set in `docker-compose.yml`)
+- An OpenAI API key (for both embeddings and chat)
+
+### Environment Variables
+
+There are two `.env` files depending on which setup path you use:
+
+**Docker path** → edit the **root `.env`** (docker-compose.yml reads from here):
+```env
+OPENAI_API_KEY=sk-...
+# Everything else has safe defaults (postgres/postgres, fastapi_db)
+```
+
+**Manual path** → edit **`backend/.env`** (copy from `backend/.env.example`):
+```env
+# Database — point to the postgres container exposed on localhost
+DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/fastapi_db
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=fastapi_db
+DB_USER=postgres
+DB_PASSWORD=postgres
+
+CORS_ORIGINS=["http://localhost:5173"]
+OPENAI_API_KEY=sk-...
+```
+
+**`frontend/.env`** (manual path only — copy from `frontend/.env.example`):
+```env
+VITE_API_URL=http://localhost:8000
+```
+
+> **Note:** Docker injects all backend env vars directly from `docker-compose.yml` — `backend/.env` is not used in the Docker path.
+
+### Docker (Recommended)
 
 ```bash
-# Generate new migrations
-python manage.py makemigrations "description of changes"
+# 1. Clone
+git clone https://github.com/raythurman2386/fastapi-react-starter.git
+cd fastapi-react-starter
 
-# Apply pending migrations
-python manage.py migrate
+# 2. Add your OpenAI key to the ROOT .env file (docker-compose reads from here)
+echo "OPENAI_API_KEY=sk-..." >> .env
 
-# Apply all migrations to a (presumably) fresh database (runs 'alembic upgrade head')
-python manage.py reset_db
-
-# Check migration status
-python manage.py db-status
-
-# Rollback last migration
-python manage.py downgrade
+# 3. Start everything (postgres → backend with migrations → frontend)
+docker compose up --build
 ```
 
-If you encounter database errors and need a full reset:
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend | http://localhost:8000 |
+| Swagger | http://localhost:8000/docs |
 
-1. Stop all running services: `docker compose down`
-2. Remove the PostgreSQL Docker volume (e.g., `docker volume rm fastapi-react-starter_postgres_data` - verify volume name with `docker volume ls`)
-3. Restart services: `docker compose up -d --build`
+### Manual Setup
 
-### Troubleshooting
+**Backend:**
 
-1. Backend Status shows "error":
+```bash
+cd backend
+python -m venv venv
+.\venv\Scripts\Activate.ps1   # Windows
+source venv/bin/activate      # Linux/macOS
 
-   - Ensure PostgreSQL is running
-   - Check database credentials in `.env`
-   - For a full reset, see the 'If you encounter database errors' section above (involves Docker volume removal).
-   - Check backend logs for specific error messages
+pip install -r requirements.txt
+cp .env.example .env           # fill in OPENAI_API_KEY and DB credentials
 
-2. User Registration fails:
-   - Ensure the database is properly initialized
-   - Check if backend is running and accessible
-   - Verify CORS settings in backend `.env`
-   - Check browser console for specific error messages
+# Start Postgres with pgvector (easiest via Docker)
+docker compose up -d postgres
 
-## Contributing
+# Run migrations (creates documents + document_chunks tables)
+python manage.py migrate
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+# Start the dev server
+python manage.py run
+```
 
-## License
+**Frontend:**
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+```bash
+cd frontend
+cp .env.example .env           # set VITE_API_URL=http://localhost:8000
+npm install
+npm run dev
+```
+
+### Database CLI
+
+```bash
+python manage.py migrate                        # apply pending migrations
+python manage.py makemigrations "description"   # generate a new migration
+python manage.py reset_db                       # wipe and re-apply all migrations
+python manage.py db-status                      # show current migration state
+python manage.py downgrade                      # roll back last migration
+```
+
+**Full reset after schema issues:**
+
+```bash
+docker compose down -v        # removes containers and the postgres volume
+docker compose up --build     # starts fresh
+```
+
+---
+
+## Challenge Requirements — How They Were Met
+
+| Requirement | Solution |
+|---|---|
+| **Base** — Upload a PDF and chat about it | Full RAG pipeline: PyMuPDF extraction → LangChain chunking → OpenAI embeddings → pgvector storage → Pydantic AI agent retrieval |
+| **Improvement 1** — Large PDF support | Local extraction + chunked vector search: no file is ever sent to OpenAI whole. A 500-page doc is processed in batches of 100 chunks; only the relevant excerpts reach the model per query |
+| **Improvement 2** — Streaming | FastAPI `StreamingResponse` + Pydantic AI `run_stream()`; tokens arrive as SSE events; citations emitted as a final event after the answer completes |
+| **Improvement 3** — Open-ended | Source citation panel (grouped by file + page, expandable excerpts), AI-generated starter question pills, relevance threshold filtering, multi-document cross-querying |
