@@ -1,6 +1,3 @@
-// The cache is REQUIRED here — React's use() + Suspense re-renders the component
-// each time the promise resolves. Without this, a new promise is created every render,
-// causing an infinite suspend → resolve → re-render loop.
 let healthPromise: Promise<{ status: string }> | null = null
 
 export function useHealthStatus() {
