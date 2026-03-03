@@ -5,7 +5,7 @@ from typing import Optional, List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=False)  # Real env vars (e.g. Docker-injected) take priority over .env file
 
 
 class Settings(BaseSettings):

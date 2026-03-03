@@ -40,8 +40,8 @@ services:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
       interval: 10s
       timeout: 5s
-      retries: 5
-      start_period: 10s
+      retries: 10
+      start_period: 30s
     command: bash -c "python manage.py migrate && python manage.py run"
 
   frontend:
