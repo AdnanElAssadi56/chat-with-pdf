@@ -187,10 +187,17 @@ Full interactive docs: http://localhost:8000/docs
 
 ### Environment Variables
 
-**`backend/.env`** (copy from `backend/.env.example`):
+There are two `.env` files depending on which setup path you use:
 
+**Docker path** → edit the **root `.env`** (docker-compose.yml reads from here):
 ```env
-# Database — used by the app and Alembic
+OPENAI_API_KEY=sk-...
+# Everything else has safe defaults (postgres/postgres, fastapi_db)
+```
+
+**Manual path** → edit **`backend/.env`** (copy from `backend/.env.example`):
+```env
+# Database — point to the postgres container exposed on localhost
 DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/fastapi_db
 DB_HOST=localhost
 DB_PORT=5432
@@ -198,18 +205,16 @@ DB_NAME=fastapi_db
 DB_USER=postgres
 DB_PASSWORD=postgres
 
-# CORS
 CORS_ORIGINS=["http://localhost:5173"]
-
-# AI — required for the RAG pipeline
 OPENAI_API_KEY=sk-...
 ```
 
-**`frontend/.env`** (copy from `frontend/.env.example`):
-
+**`frontend/.env`** (manual path only — copy from `frontend/.env.example`):
 ```env
 VITE_API_URL=http://localhost:8000
 ```
+
+> **Note:** Docker injects all backend env vars directly from `docker-compose.yml` — `backend/.env` is not used in the Docker path.
 
 ### Docker (Recommended)
 
@@ -218,9 +223,10 @@ VITE_API_URL=http://localhost:8000
 git clone https://github.com/raythurman2386/fastapi-react-starter.git
 cd fastapi-react-starter
 
-# 2. Fill in backend/.env with your OPENAI_API_KEY
+# 2. Add your OpenAI key to the ROOT .env file (docker-compose reads from here)
+echo "OPENAI_API_KEY=sk-..." >> .env
 
-# 3. Start everything
+# 3. Start everything (postgres → backend with migrations → frontend)
 docker compose up --build
 ```
 
